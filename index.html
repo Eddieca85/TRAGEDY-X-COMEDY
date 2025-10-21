@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shakespeare Trading Card Game</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  body {
+    font-family: "Garamond", serif;
+    background: radial-gradient(circle at center, #1c1c1c, #000);
+    color: #000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    overflow: hidden;
+    margin: 0;
+  }
+  
+  .pack-wrapper {
+    position: relative;
+    width: 280px;
+    height: 420px;
+    cursor: pointer;
+  }
+  
+  .pack {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(145deg, #2c1810, #1a0f0a);
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 0 30px rgba(139, 69, 19, 0.5);
+    transition: transform 0.2s;
+    border: 3px solid #8b4513;
+  }
+  
+  .pack:hover {
+    transform: scale(1.05);
+  }
+  
+  .pack-title {
+    font-size: 1.8em;
+    font-weight: bold;
+    color: #ffd700;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+    margin-bottom: 5px;
+  }
+  
+  .pack-x {
+    font-size: 2em;
+    color: #dc143c;
+    font-weight: bold;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+    margin: 5px 0;
+  }
+  
+  .pack-subtitle {
+    font-size: 1.5em;
+    color: #ffd700;
+    font-weight: bold;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+  }
+  
+  .pack-left, .pack-right {
+    position: absolute;
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(145deg, #2c1810, #1a0f0a);
+    border-radius: 20px;
+    transition: all 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    box-shadow: 0 0 30px rgba(139, 69, 19, 0.5);
+    border: 3px solid #8b4513;
+  }
+  
+  .pack-left {
+    left: 0;
+    transform-origin: left center;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  
+  .pack-right {
+    right: 0;
+    transform-origin: right center;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+  
+  .tearing .pack-left {
+    transform: rotateY(-120deg) translateX(-50px);
+    opacity: 0;
+  }
+  
+  .tearing .pack-right {
+    transform: rotateY(120deg) translateX(50px);
+    opacity: 0;
+  }
+  
+  .card-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  
+  .card {
+    width: 220px;
+    height: 340px;
+    perspective: 1000px;
+  }
+  
+  .download-buttons {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 15px;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+  }
+  
+  .download-buttons.show {
+    opacity: 1;
+  }
+  
+  .download-btn, .copy-btn {
+    background: linear-gradient(145deg, #c7a76c, #e7d39f);
+    color: #000;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: "Garamond", serif;
+    font-weight: bold;
+    font-size: 0.9em;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+  
+  .download-btn:hover, .copy-btn:hover {
+    background: linear-gradient(145deg, #e7d39f, #c7a76c);
+  }
+  
+  .copy-btn.copied {
+    background: linear-gradient(145deg, #90ee90, #6bcd6b);
+  }
+  
+  .copy-feedback {
+    position: fixed;
+    bottom: 70px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.8);
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-family: "Garamond", serif;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+  }
+  
+  .copy-feedback.show {
+    opacity: 1;
+  }
+  
+  .download-btn:hover {
+    background: linear-gradient(145deg, #e7d39f, #c7a76c);
+    transform: translateX(-50%) scale(1.05);
+  }
+  
+  .cards-container.revealed .download-btn {
+    opacity: 1;
+  }
+  
+  .cards-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 60px;
+    opacity: 0;
+    transform: scale(0.8);
+    transition: all 0.8s ease-out;
+  }
+  
+  .cards-container.revealed {
+    opacity: 1;
+    transform: scale(1);
+  }
+  
+  .card-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+  }
+  
+  .card-inner.flipping {
+    animation: flip 1.5s ease-in-out 1 forwards;
+  }
+  
+  @keyframes flip {
+    0% { transform: rotateY(0deg); }
+    100% { transform: rotateY(180deg); }
+  }
+  
+  .card-face {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    border-radius: 20px;
+    backface-visibility: hidden;
+    box-shadow: 0 0 25px rgba(255,255,255,0.2);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    background: linear-gradient(145deg, #c7a76c, #e7d39f);
+  }
+  
+  .front {
+    font-size: 1.8em;
+    font-weight: bold;
+  }
+  
+  .back {
+    transform: rotateY(180deg);
+    background: linear-gradient(145deg, #fff, #ddd);
+    justify-content: space-between;
+    padding: 20px;
+  }
+  
+  .card-header {
+    text-align: center;
+  }
+  
+  .character {
+    font-size: 1.8em;
+    font-weight: bold;
+    margin-bottom: 0.3em;
+  }
+  
+  .play {
+    font-size: 1em;
+    font-style: italic;
+  }
+  
+  .card-center {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex: 1;
+    gap: 20px;
+  }
+  
+  .rarity {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #c7a76c, #e7d39f);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 1.2em;
+    font-weight: bold;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  
+  .character-number {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #6a5acd, #483d8b);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 1.2em;
+    font-weight: bold;
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  
+  .card-footer {
+    text-align: center;
+    font-size: 0.65em;
+    color: #666;
+    line-height: 1.4;
+  }
+  
+  .sparkle {
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.8);
+    animation: sparkle 2s infinite ease-in-out;
+    pointer-events: none;
+  }
+  
+  @keyframes sparkle {
+    0%,100% { opacity: 0; transform: scale(0.5); }
+    50% { opacity: 1; transform: scale(1.5); }
+  }
+  
+  .hidden {
+    display: none;
+  }
+</style>
+</head>
+<body>
+  <div class="pack-wrapper" id="packWrapper">
+    <div class="pack" id="pack">
+      <div class="pack-title">TRAGEDY</div>
+      <div class="pack-x">X</div>
+      <div class="pack-subtitle">COMEDY</div>
+    </div>
+    <div class="pack-left hidden" id="packLeft"></div>
+    <div class="pack-right hidden" id="packRight"></div>
+  </div>
+  
+  <div class="cards-container hidden" id="cardsContainer">
+    <div class="card-wrapper">
+      <div class="card" id="card1">
+        <div class="card-inner" id="cardInner1">
+          <div class="card-face front"><p>TRAGEDY</p> <p>X</p> <p>COMEDY</p></div>
+          <div class="card-face back" id="cardBack1">
+            <div class="card-header">
+              <div class="character" id="character1"></div>
+              <div class="play" id="play1"></div>
+            </div>
+            <div class="card-center">
+              <div class="character-number" id="charnum1"></div>
+              <div class="rarity" id="rarity1"></div>
+            </div>
+            <div class="card-footer">
+              <div id="timestamp1"></div>
+              <div id="uuid1"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card-wrapper">
+      <div class="card" id="card2">
+        <div class="card-inner" id="cardInner2">
+          <div class="card-face front"><p>TRAGEDY</p> <p>X</p> <p>COMEDY</p></div>
+          <div class="card-face back" id="cardBack2">
+            <div class="card-header">
+              <div class="character" id="character2"></div>
+              <div class="play" id="play2"></div>
+            </div>
+            <div class="card-center">
+              <div class="character-number" id="charnum2"></div>
+              <div class="rarity" id="rarity2"></div>
+            </div>
+            <div class="card-footer">
+              <div id="timestamp2"></div>
+              <div id="uuid2"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card-wrapper">
+      <div class="card" id="card3">
+        <div class="card-inner" id="cardInner3">
+          <div class="card-face front"><p>TRAGEDY</p> <p>X</p> <p>COMEDY</p></div>
+          <div class="card-face back" id="cardBack3">
+            <div class="card-header">
+              <div class="character" id="character3"></div>
+              <div class="play" id="play3"></div>
+            </div>
+            <div class="card-center">
+              <div class="character-number" id="charnum3"></div>
+              <div class="rarity" id="rarity3"></div>
+            </div>
+            <div class="card-footer">
+              <div id="timestamp3"></div>
+              <div id="uuid3"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="download-buttons" id="downloadButtons">
+    <button class="copy-btn" id="copyBtn" onclick="copyRedemptionCode()">Copy Redemption Code</button>
+    <button class="copy-btn" onclick="downloadAllCards()">Download All Cards</button>
+  </div>
+  
+  <div class="copy-feedback" id="copyFeedback">Copied to clipboard!</div>
+
+<script>
+const data = [
+{r:1,p:"The Tempest",c:"Prospero"},{r:2,p:"Hamlet",c:"Hamlet"},{r:3,p:"Richard III",c:"King Richard III"},
+{r:4,p:"Othello",c:"Iago"},{r:5,p:"Henry V",c:"King Henry V"},{r:6,p:"Othello",c:"Othello"},
+{r:7,p:"Timon of Athens",c:"Timon"},{r:8,p:"Measure for Measure",c:"Vincentio"},
+{r:9,p:"Antony and Cleopatra",c:"Mark Antony"},{r:10,p:"King Lear",c:"King Lear"},
+{r:11,p:"Julius Caesar",c:"Marcus Brutus"},{r:12,p:"Macbeth",c:"Macbeth"},
+{r:13,p:"Titus Andronicus",c:"Titus Andronicus"},{r:14,p:"The Winter's Tale",c:"Leontes"},
+{r:15,p:"As You Like It",c:"Rosalind"},{r:16,p:"Antony and Cleopatra",c:"Cleopatra"},
+{r:17,p:"Coriolanus",c:"Caius Martius Coriolanus"},{r:18,p:"Henry IV Part 2",c:"Sir John Falstaff"},
+{r:19,p:"Romeo and Juliet",c:"Romeo"},{r:20,p:"Henry IV Part 1",c:"Sir John Falstaff"},
+{r:21,p:"Pericles",c:"Pericles"},{r:22,p:"Cymbeline",c:"Imogen"},
+{r:23,p:"The Two Noble Kinsmen",c:"Palamon"},{r:24,p:"Love's Labour's Lost",c:"Berowne"},
+{r:25,p:"The Taming of the Shrew",c:"Petruchio"},{r:26,p:"Coriolanus",c:"Menenius Agrippa"},
+{r:27,p:"The Merchant of Venice",c:"Portia"},{r:28,p:"Henry IV Part 1",c:"Prince Hal"},
+{r:29,p:"Henry IV Part 1",c:"Hotspur"},{r:30,p:"Hamlet",c:"Claudius"},
+{r:31,p:"Romeo and Juliet",c:"Juliet"},{r:32,p:"Troilus and Cressida",c:"Troilus"},
+{r:33,p:"King John",c:"Philip the Bastard"},{r:34,p:"The Two Noble Kinsmen",c:"Arcite"},
+{r:35,p:"Julius Caesar",c:"Caius Cassius"},{r:36,p:"Troilus and Cressida",c:"Ulysses"},
+{r:37,p:"All's Well That Ends Well",c:"Helena"},{r:38,p:"Richard II",c:"King Richard II"},
+{r:39,p:"Henry VIII",c:"King Henry VIII"},{r:40,p:"The Two Gentlemen of Verona",c:"Proteus"},
+{r:41,p:"Cymbeline",c:"Posthumus Leonatus"},{r:42,p:"The Merry Wives of Windsor",c:"Sir John Falstaff"},
+{r:43,p:"King John",c:"King John"},{r:44,p:"Henry VIII",c:"Cardinal Wolsey"},
+{r:45,p:"Henry VI Part 3",c:"Richard Neville"},{r:46,p:"Cymbeline",c:"Iachimo"},
+{r:47,p:"Much Ado About Nothing",c:"Benedick"},{r:48,p:"Henry VI Part 3",c:"King Edward IV"},
+{r:49,p:"Measure for Measure",c:"Isabella"},{r:50,p:"Antony and Cleopatra",c:"Octavius Caesar"},
+{r:51,p:"Troilus and Cressida",c:"Pandarus"},{r:52,p:"Henry VI Part 1",c:"Lord Talbot"},
+{r:53,p:"King Lear",c:"Edgar"},{r:54,p:"The Two Gentlemen of Verona",c:"Valentine"},
+{r:55,p:"Othello",c:"Desdemona"},{r:56,p:"Henry VI Part 3",c:"King Richard III"},
+{r:57,p:"All's Well That Ends Well",c:"King of France"},{r:58,p:"Henry VI Part 2",c:"Richard of York"},
+{r:59,p:"Richard III",c:"Henry Stafford"},{r:60,p:"The Two Noble Kinsmen",c:"Emilia"},
+{r:61,p:"All's Well That Ends Well",c:"Parolles"},{r:62,p:"King Lear",c:"Earl of Kent"},
+{r:63,p:"Henry VI Part 3",c:"King Henry VI"},{r:64,p:"Hamlet",c:"Polonius"},
+{r:65,p:"Titus Andronicus",c:"Aaron"},{r:66,p:"The Merchant of Venice",c:"Shylock"},
+{r:67,p:"Antony and Cleopatra",c:"Domitius Enobarbus"},{r:68,p:"Much Ado About Nothing",c:"Leonato"},
+{r:69,p:"Twelfth Night",c:"Sir Toby Belch"},{r:70,p:"Romeo and Juliet",c:"Friar Laurence"},
+{r:71,p:"Henry IV Part 1",c:"King Henry IV"},{r:72,p:"King Lear",c:"Earl of Gloucester"},
+{r:73,p:"Cymbeline",c:"Lord Belarius"},{r:74,p:"The Merchant of Venice",c:"Bassanio"},
+{r:75,p:"Twelfth Night",c:"Viola"},{r:76,p:"The Winter's Tale",c:"Paulina"},
+{r:77,p:"Julius Caesar",c:"Mark Antony"},{r:78,p:"Titus Andronicus",c:"Marcus Andronicus"},
+{r:79,p:"The Two Noble Kinsmen",c:"Theseus"},{r:80,p:"The Merry Wives of Windsor",c:"Mistress Page"},
+{r:81,p:"Richard II",c:"Henry Bolingbroke"},{r:82,p:"The Two Noble Kinsmen",c:"Daughter of Gaoler"},
+{r:83,p:"Much Ado About Nothing",c:"Don Pedro"},{r:84,p:"The Two Gentlemen of Verona",c:"Julia"},
+{r:85,p:"Measure for Measure",c:"Angelo"},{r:86,p:"Henry VI Part 2",c:"Queen Margaret"},
+{r:87,p:"Twelfth Night",c:"Olivia"},{r:88,p:"Henry VI Part 2",c:"King Henry VI"},
+{r:89,p:"Henry IV Part 2",c:"Prince Hal"},{r:90,p:"Coriolanus",c:"Volumnia"},
+{r:91,p:"Love's Labour's Lost",c:"King Ferdinand of Navarre"},
+{r:92,p:"King Lear",c:"Edmund"},{r:93,p:"Pericles",c:"John Gower"},
+{r:94,p:"Twelfth Night",c:"Feste"},{r:95,p:"Henry VI Part 2",c:"Humphrey of Lancaster"},
+{r:96,p:"Coriolanus",c:"Sicinius Velutus"},{r:97,p:"As You Like It",c:"Orlando"},
+{r:98,p:"Troilus and Cressida",c:"Cressida"},{r:99,p:"The Merry Wives of Windsor",c:"Frank Ford"},
+{r:100,p:"The Tempest",c:"Sycorax"}
+];
+
+function generateUUID(){
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c=>{
+    const r=Math.random()*16|0,v=c=='x'?r:(r&0x3|0x8);
+    return v.toString(16);
+  });
+}
+
+function openPack() {
+  const packWrapper = document.getElementById('packWrapper');
+  const pack = document.getElementById('pack');
+  const packLeft = document.getElementById('packLeft');
+  const packRight = document.getElementById('packRight');
+  const cardsContainer = document.getElementById('cardsContainer');
+  
+  // Hide main pack, show split pieces
+  pack.classList.add('hidden');
+  packLeft.classList.remove('hidden');
+  packRight.classList.remove('hidden');
+  
+  // Trigger tearing animation
+  setTimeout(() => {
+    packWrapper.classList.add('tearing');
+  }, 50);
+  
+  // Show and reveal cards
+  setTimeout(() => {
+    packWrapper.classList.add('hidden');
+    cardsContainer.classList.remove('hidden');
+    setTimeout(() => {
+      cardsContainer.classList.add('revealed');
+      // Start card flips with stagger
+      setTimeout(() => {
+        document.getElementById('cardInner1').classList.add('flipping');
+      }, 300);
+      setTimeout(() => {
+        document.getElementById('cardInner2').classList.add('flipping');
+      }, 500);
+      setTimeout(() => {
+        document.getElementById('cardInner3').classList.add('flipping');
+      }, 700);
+      
+      // Show download buttons after all cards flip
+      setTimeout(() => {
+        document.getElementById('downloadButtons').classList.add('show');
+      }, 2500);
+    }, 50);
+  }, 700);
+}
+
+// Store card data globally
+let cardData = [{}, {}, {}];
+
+function showCard(cardNum){
+  const characterRoll=Math.floor(Math.random()*100)+1;
+  const rarityRoll=Math.floor(Math.random()*100)+1;
+  const entry=data.find(d=>d.r===characterRoll);
+  const timestamp=new Date().toISOString().replace("T"," ").slice(0,19);
+  const uuid=generateUUID();
+
+  // Store the data
+  cardData[cardNum-1] = {
+    characterRoll: characterRoll,
+    rarityRoll: rarityRoll,
+    uuid: uuid
+  };
+
+  document.getElementById("character"+cardNum).textContent=entry.c;
+  document.getElementById("play"+cardNum).textContent=entry.p;
+  document.getElementById("charnum"+cardNum).textContent=characterRoll;
+  document.getElementById("rarity"+cardNum).textContent=rarityRoll;
+  document.getElementById("timestamp"+cardNum).textContent=timestamp;
+  document.getElementById("uuid"+cardNum).textContent=uuid;
+}
+
+function copyRedemptionCode() {
+  // Build the redemption code for all 3 cards
+  const codes = cardData.map(card => 
+    `C:${card.characterRoll} R:${card.rarityRoll} ${card.uuid}`
+  ).join('\n');
+  
+  // Copy to clipboard using modern API with fallback
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(codes).then(() => {
+      showCopyFeedback();
+    }).catch(err => {
+      // Fallback for older browsers
+      fallbackCopy(codes);
+    });
+  } else {
+    // Fallback for older browsers
+    fallbackCopy(codes);
+  }
+}
+
+function fallbackCopy(text) {
+  const textArea = document.createElement('textarea');
+  textArea.value = text;
+  textArea.style.position = 'fixed';
+  textArea.style.left = '-999999px';
+  document.body.appendChild(textArea);
+  textArea.select();
+  try {
+    document.execCommand('copy');
+    showCopyFeedback();
+  } catch (err) {
+    console.error('Failed to copy text: ', err);
+  }
+  document.body.removeChild(textArea);
+}
+
+function showCopyFeedback() {
+  const feedback = document.getElementById('copyFeedback');
+  const btn = document.getElementById('copyBtn');
+  
+  // Show feedback message
+  feedback.classList.add('show');
+  btn.classList.add('copied');
+  
+  // Hide after 2 seconds
+  setTimeout(() => {
+    feedback.classList.remove('show');
+    btn.classList.remove('copied');
+  }, 2000);
+}
+
+function downloadAllCards() {
+  const cardBacks = [
+    document.getElementById('cardBack1'),
+    document.getElementById('cardBack2'),
+    document.getElementById('cardBack3')
+  ];
+  
+  // Create a canvas to combine all three cards
+  const combinedCanvas = document.createElement('canvas');
+  const ctx = combinedCanvas.getContext('2d');
+  
+  const scale = 3; // Increased from 2 to 3 for better resolution
+  const cardWidth = 220 * scale;
+  const cardHeight = 340 * scale;
+  const gap = 60 * scale;
+  const padding = 20 * scale;
+  
+  combinedCanvas.width = (cardWidth * 3) + (gap * 2) + (padding * 2);
+  combinedCanvas.height = cardHeight + (padding * 2);
+  
+  // Fill background
+  ctx.fillStyle = '#1c1c1c';
+  ctx.fillRect(0, 0, combinedCanvas.width, combinedCanvas.height);
+  
+  // Capture each card and add to combined canvas
+  let capturedCount = 0;
+  
+  cardBacks.forEach((cardBack, index) => {
+    html2canvas(cardBack, {
+      backgroundColor: null,
+      scale: 3,
+      logging: false
+    }).then(canvas => {
+      const xPos = padding + (index * (cardWidth + gap));
+      
+      // Flip the card horizontally
+      ctx.save();
+      ctx.translate(xPos + cardWidth, padding);
+      ctx.scale(-1, 1);
+      ctx.drawImage(canvas, 0, 0, cardWidth, cardHeight);
+      ctx.restore();
+      
+      capturedCount++;
+      
+      // When all cards are captured, download the combined image
+      if (capturedCount === 3) {
+        combinedCanvas.toBlob(blob => {
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          const timestamp = new Date().toISOString().slice(0,10);
+          link.download = `tragedy-x-comedy-pack-${timestamp}.png`;
+          link.href = url;
+          link.click();
+          URL.revokeObjectURL(url);
+        });
+      }
+    });
+  });
+}
+
+// Set up card data for all 3 cards
+showCard(1);
+showCard(2);
+showCard(3);
+
+// Add sparkles
+for(let i=0;i<10;i++){
+  const s=document.createElement("div");
+  s.className="sparkle";
+  s.style.left=Math.random()*100+"%";
+  s.style.top=Math.random()*100+"%";
+  s.style.animationDelay=(Math.random()*2)+"s";
+  document.body.appendChild(s);
+}
+
+// Add click handler to open pack
+document.getElementById('pack').addEventListener('click', openPack);
+</script>
+</body>
+</html>
